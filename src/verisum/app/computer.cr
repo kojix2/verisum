@@ -49,7 +49,8 @@ module Verisum
       private def calculate_checksum(filename : String) : FileRecord
         d = Digest.new(@algorithm)
         s = d.hexfinal(filename == "-" ? STDIN : filename)
-        FileRecord.new(s, Path[filename])
+        display_path = filename == "-" ? filename : display_filepath(filename)
+        FileRecord.new(s, Path[display_path])
       end
 
       private def print_time(elapsed_time) : Nil

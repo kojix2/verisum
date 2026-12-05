@@ -1,15 +1,27 @@
 module Verisum
   class App
     module Utils
-      private def resolve_filepath(filename)
-        if filename == "-"
-          if File.exists?("-")
-            stderr.puts "[verisum] File “-” exists. Read #{File.expand_path(filename)} instead of standard input"
-          else # stdin
-            return "-"
+      private def display_filepath(filename : String | Path) : String
+        return filename.to_s unless option.absolute_path?
+
+        path = Path[filename]
+        return path.to_s if path.absolute?
+
+        {% if flag?(:win32) %}
+          drive, root = path.drive_and_root
+          if drive && !root
+            # C:foo is relative to C:'s current directory, not the process's current drive.
+            begin
+              return File.realpath(path)
+            rescue File::Error
+              # Missing files still need a display path for the error report.
+            end
           end
-        end
-        option.absolute_path? ? File.expand_path(filename) : filename
+          File.expand_path(path)
+        {% else %}
+          # Don't fold `link/..` lexically: it can point outside the parent of `link`.
+          File.join(Dir.current, path)
+        {% end %}
       end
 
       private def format_time_span(span : Time::Span)

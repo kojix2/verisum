@@ -5,33 +5,13 @@ module Verisum
 
       def initialize(option : Option)
         @filenames = option.filenames
-        @absolute_path = option.absolute_path?
       end
 
       def each(&)
         @filenames.each do |filename|
-          # The dash "-" is always interpreted as stdin, not as a literal filename.
-          # This is a standard convention across Unix tools (md5sum, sha256sum, etc.)
-          # and avoids platform-specific issues (e.g., "-" cannot be created as a filename on Windows).
-          if stdin_mark?(filename)
-            yield "-"
-          else
-            f = resolve_filepath(filename)
-            check_file_validity(f)
-            yield f
-          end
+          check_file_validity(filename)
+          yield filename
         end
-      end
-
-      private def resolve_filepath(filename)
-        if stdin_mark?(filename)
-          if File.exists?("-")
-            stderr.puts "[verisum] File “-” exists. Read #{File.expand_path(filename)} instead of standard input"
-          else # stdin
-            return "-"
-          end
-        end
-        @absolute_path ? File.expand_path(filename) : filename
       end
 
       private def check_file_validity(filename : String, exist = true, directory = true, info_symlink = false)

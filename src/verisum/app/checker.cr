@@ -43,13 +43,13 @@ module Verisum
       end
 
       def run_check_file(filename : String)
-        filename = resolve_filepath(filename)
         records = parse_checksum_file(filename)
         return if records.empty?
 
         algorithm = option.algorithm || records.first.guess_algorithm
 
-        puts "#{records.size} files in #{(filename == "-" ? "standard input" : filename).colorize.bold}"
+        display_name = filename == "-" ? "standard input" : display_filepath(filename)
+        puts "#{records.size} files in #{display_name.colorize.bold}"
 
         if option.verbose?
           puts "[verisum] Guessed algorithm: #{algorithm}".colorize(:dark_gray)
@@ -179,19 +179,19 @@ module Verisum
         update_status(type)
 
         total = result.total
-        filepath = resolve_filepath(filepath)
+        display_path = display_filepath(filepath)
 
         case type
         when :error
           if error
-            print_error_message(filepath, index, total, error)
+            print_error_message(display_path, index, total, error)
           else
             raise "Missing error for failed verification"
           end
         when :pass
-          print_ok_message(filepath, index, total)
+          print_ok_message(display_path, index, total)
         when :mismatch
-          print_mismatch_message(filepath, index, total, expected_hash_value, actual_hash_value)
+          print_mismatch_message(filepath, index, total, expected_hash_value, actual_hash_value, display_path: display_path)
         end
 
         update_clear_flag(type)
@@ -239,13 +239,13 @@ module Verisum
         puts unless option.clear_line?
       end
 
-      def print_mismatch_message(filepath, index, total, expected_hash_value, actual_hash_value) : Nil
+      def print_mismatch_message(filepath, index, total, expected_hash_value, actual_hash_value, *, display_path = filepath) : Nil
         print_clear_line
 
         print format_file_number(index, total)
         print "Mismatch".colorize(:red)
         print ":\t"
-        print filepath
+        print display_path
 
         # Check if the file is very small or empty
         file_size = File.size(filepath)
